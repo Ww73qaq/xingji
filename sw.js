@@ -28,7 +28,7 @@
    ================================================================
    本网站为个人字卡传讯作品，专属于「我」（本站主人）本人。
    ================================================================ */
-const SW_VERSION = '4.2.4';
+const SW_VERSION = '4.2.5';
 const SHELL_CACHE = 'xingji-shell-' + SW_VERSION;     // 外壳缓存：随发版整体换新
 const RUNTIME_CACHE = 'xingji-runtime-' + SW_VERSION; // 运行期同源资源：带条数上限
 const RUNTIME_MAX = 300;   // v3.11.0：40→300。霞鹜文楷按需加载的 woff2 子集分片（每个 ~18KB）
@@ -160,6 +160,8 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const shell = await caches.open(SHELL_CACHE);
     const hit = (await shell.match(req)) || (await (await caches.open(RUNTIME_CACHE)).match(req));
+    /* 带 ?v=版本号 的资源内容随发版换 URL，命中缓存即不必再回源校验（省流量/电量） */
+    if (hit && url.searchParams.has('v')) return hit;
     const net = fetch(req).then(r => {
       if (r && r.ok && r.type === 'basic') {
         caches.open(RUNTIME_CACHE)

@@ -964,3 +964,8 @@ html[data-theme="amethyst"] .xj-music-btn{background:rgba(255,255,255,.38)}
 .gob-cell.last i{box-shadow:0 0 0 2px var(--sub)}
 .gob-actions{display:flex;gap:8px;margin-top:14px}
 .gob-actions .btn-pill{flex:1;padding:11px 0;letter-spacing:0;font-size:13px}
+
+/* ===== 4.2.5 优化：长列表离屏卡片跳过渲染（信箱/日记/朋友圈越积越多不卡） ===== */
+.letter-card,.diary-entry,.moment-card{content-visibility:auto;contain-intrinsic-size:auto 120px}
+.load-more-btn{width:100%;margin:4px 0 14px;padding:11px 0;border:1px solid var(--line);border-radius:14px;background:transparent;color:var(--sub);font-size:13px;cursor:pointer}
+.load-more-btn:active{background:var(--input)}

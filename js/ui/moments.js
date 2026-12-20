@@ -1,3 +1,5 @@
+let momentsLimit=30; /* 4.2.5 长列表分页 */
+function momentsMore(){momentsLimit+=30;renderMoments();}
 /* =========================================================
    星迹 · 朋友圈：发布 / 点赞 / 评论 / 提醒中心 / TA 回评队列
    ========================================================= */
@@ -54,7 +56,7 @@ async function renderMoments(){
   moments=await dbGetAll('moments');
   /* 进入朋友圈 → TA 动态 / TA 日记 / TA 评论一律标记已读（红点随之消失） */
   let dirty=false;
-  for(const m of moments){
+  for(const m of moments.slice(0,momentsLimit)){
     let changed=false;
     if(m.owner==='other'&&!m.read){m.read=true;changed=true;}
     if(m.comments){
@@ -86,7 +88,7 @@ async function renderMoments(){
     // v3.6.10：头像/昵称全局替换——我的动态与评论一律用 state.me.name / state.me.avatar
     const whoName=(m.owner==='me')?(m.name&&m.name!=='我'?m.name:state.me.name):(m.name||state.other.name||'TA');
     const whoAv=(m.owner==='me')?state.me.avatar:state.other.avatar;
-    body.innerHTML+=`<div class="list-card moment-card" data-mid="${m.id}"><div style="display:flex;align-items:center;gap:10px"><div class="moment-avatar" style="background:${m.owner==='other'?'var(--c-rose)':'var(--c-gray)'}">${whoAv?`<img src="${esc(whoAv)}">`:esc(whoName.slice(0,1))}</div><div class="list-card-title" style="flex:1;margin:0">${esc(whoName)}</div><div class="letter-time">${fmtFull(m.time)}</div><span style="color:var(--hint);cursor:pointer;padding:2px 6px" onclick="momentMenu('${m.id}')">${MOMENT_MORE_ICO}</span></div><div style="margin:8px 0;font-size:14px;line-height:1.7">${esc(m.content)}</div>${imgHtml}
+    body.innerHTML+=`<div class="list-card moment-card" data-mid="${m.id}"><div style="display:flex;align-items:center;gap:10px"><div class="moment-avatar" style="background:${m.owner==='other'?'var(--c-rose)':'var(--c-gray)'}">${whoAv?`<img src="${esc(whoAv)}" loading="lazy" decoding="async" alt="">`:esc(whoName.slice(0,1))}</div><div class="list-card-title" style="flex:1;margin:0">${esc(whoName)}</div><div class="letter-time">${fmtFull(m.time)}</div><span style="color:var(--hint);cursor:pointer;padding:2px 6px" onclick="momentMenu('${m.id}')">${MOMENT_MORE_ICO}</span></div><div style="margin:8px 0;font-size:14px;line-height:1.7">${esc(m.content)}</div>${imgHtml}
     <div style="display:flex;gap:6px;justify-content:flex-end;color:var(--hint);font-size:12px">
       <span class="mom-act ${m.likedByMe?'liked':''}" onclick="likeMoment('${m.id}',this)">${HEART_ICO}${likeByMe}${m.likes?`<i>${m.likes}</i>`:''}</span>
       <span class="mom-act" onclick="commentMoment('${m.id}')">${COMMENT_ICO}评论${(m.comments||[]).length?`<i>${m.comments.length}</i>`:''}</span>
@@ -94,6 +96,7 @@ async function renderMoments(){
     ${(m.comments||[]).map((c,ci)=>`<div class="moment-comment" onclick="replyMomentComment('${m.id}',${ci})" style="cursor:pointer;margin-left:${c.replyTo?'18px':'0'}"><b>${esc(c.name==='我'?(state.me.name||'我'):c.name)}</b>${c.replyTo?' <span style="color:var(--hint)">回复</span> <b>'+esc(c.replyTo.name||'')+'</b>':''}：${esc(c.text)}${c.card?'<span class="moment-reply-card"> · 字卡：'+esc(c.card)+'</span>':''}${c.smile?'<span class="moment-reply-card"> '+ICO.smile+'</span>':''}${c.sticker?'<img class="moment-reply-sticker" src="'+esc(c.sticker)+'" alt="" onclick="event.stopPropagation();openImageViewerFromUrl(this.src)">':''}</div>`).join('')}
     </div>`;
   }
+  if(moments.length>momentsLimit)body.innerHTML+='<button class="load-more-btn" onclick="momentsMore()">显示更多（还有 '+(moments.length-momentsLimit)+' 条）</button>';
   if(notifUnread>0){
     // 提醒红点入口（顶部已有）
   }
