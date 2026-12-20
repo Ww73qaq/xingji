@@ -82,8 +82,8 @@ function bubbleInnerHtml(m){
     case 'image':{
       const imgs=(m.images&&m.images.length)?m.images:[m.content];
       const n=imgs.length;
-      if(n===1)return q+`<div class="msg-bubble img"><img class="msg-img msg-img-1" src="${esc(imgs[0])}" onclick="openImageViewer(this,'${esc(msgPreviewText(m))}',0)"></div>`;
-      return q+`<div class="msg-bubble img"><div class="msg-img-grid">${imgs.slice(0,9).map((u,i)=>`<img class="msg-img" src="${esc(u)}" onclick="openImageViewer(this,'',${i})">`).join('')}</div></div>`;
+      if(n===1)return q+`<div class="msg-bubble img"><img class="msg-img msg-img-1" loading="lazy" decoding="async" src="${esc(imgs[0])}" onclick="openImageViewer(this,'${esc(msgPreviewText(m))}',0)"></div>`;
+      return q+`<div class="msg-bubble img"><div class="msg-img-grid">${imgs.slice(0,9).map((u,i)=>`<img class="msg-img" loading="lazy" decoding="async" src="${esc(u)}" onclick="openImageViewer(this,'',${i})">`).join('')}</div></div>`;
     }
     case 'voice':{
       const sec=m.sec||2,w=Math.min(160,60+sec*4);

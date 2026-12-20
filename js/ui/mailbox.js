@@ -2,8 +2,10 @@
    星迹 · 信箱：写信 / 收信 / 回信 / 编辑 / 往来
    ========================================================= */
 
-let mailboxTab='sent';   // 寄出在前（方案：寄出的信/收到的信位置互换）
-function switchMailboxTab(tab,btn){mailboxTab=tab;document.querySelectorAll('#app-mailbox .tab').forEach(t=>t.classList.remove('active'));if(btn)btn.classList.add('active');renderMailbox();}
+let mailboxTab='sent';
+let mailboxLimit=30; /* 4.2.5：长列表分页，先显30封 */
+function mailboxMoreLetters(){mailboxLimit+=30;renderMailbox();}   // 寄出在前（方案：寄出的信/收到的信位置互换）
+function switchMailboxTab(tab,btn){mailboxTab=tab;mailboxLimit=30;document.querySelectorAll('#app-mailbox .tab').forEach(t=>t.classList.remove('active'));if(btn)btn.classList.add('active');renderMailbox();}
 function renderWriteLetter(list){
   const taName=state.other.name||'TA',myName=state.me.name||'我';
   const today=fmtFull(Date.now());
@@ -30,14 +32,15 @@ async function renderMailbox(){
   const letters=await dbGetAll('letters');
   if(!letters.length){list.innerHTML='<div class="empty">还没有信件<br>去「写封信」写一封吧</div>';return;}
   letters.sort((a,b)=>b.time-a.time);
-  for(const l of letters){
-    if(mailboxTab==='inbox'&&l.sender!=='other')continue;
-    if(mailboxTab==='sent'&&l.sender!=='me')continue;
+  const shown=letters.filter(l=>mailboxTab==='inbox'?l.sender==='other':l.sender==='me');
+  const parts=[];
+  for(const l of shown.slice(0,mailboxLimit)){
     const statusClass=l.status==='waiting'?'waiting':(l.sender==='other'&&!l.read)?'unread':(l.sender==='me'&&l.status==='replied')?'replied':'replied';
     const statusText=(l.sender==='me'&&l.status==='waiting')?'对方正在回信':(l.sender==='other'&&!l.read)?'新回信':(l.sender==='me')?'已回信':'已读';
-    list.innerHTML+=`<div class="letter-card" onclick="viewLetter(${l.id})"><div style="display:flex;align-items:center;gap:8px"><span class="letter-status ${statusClass}">${statusText}</span><span style="flex:1;font-size:11px;color:var(--hint)">${l.sender==='me'?'寄出':'收到'} · ${fmtTime(l.time)}</span><span style="cursor:pointer;padding:4px 6px;color:var(--hint)" onclick="event.stopPropagation();editLetter(${l.id})">${ICO_EDIT}</span></div><div class="list-card-title" style="margin-top:6px">${l.sender==='me'?'寄出的信':'TA 的回信'}</div><div class="list-card-sub">${esc(l.content?.slice(0,60)||'')}${(l.content?.length||0)>60?'...':''}</div></div>`;
+    parts.push(`<div class="letter-card" onclick="viewLetter(${l.id})"><div style="display:flex;align-items:center;gap:8px"><span class="letter-status ${statusClass}">${statusText}</span><span style="flex:1;font-size:11px;color:var(--hint)">${l.sender==='me'?'寄出':'收到'} · ${fmtTime(l.time)}</span><span style="cursor:pointer;padding:4px 6px;color:var(--hint)" onclick="event.stopPropagation();editLetter(${l.id})">${ICO_EDIT}</span></div><div class="list-card-title" style="margin-top:6px">${l.sender==='me'?'寄出的信':'TA 的回信'}</div><div class="list-card-sub">${esc(l.content?.slice(0,60)||'')}${(l.content?.length||0)>60?'...':''}</div></div>`);
   }
-  if(!list.innerHTML)list.innerHTML='<div class="empty">暂无信件</div>';
+  if(shown.length>mailboxLimit)parts.push('<button class="load-more-btn" onclick="mailboxMoreLetters()">显示更多（还有 '+(shown.length-mailboxLimit)+' 封）</button>');
+  list.innerHTML=parts.length?parts.join(''):'<div class="empty">暂无信件</div>';
   refreshAllBadges();   /* P1-19(v3.27.6)：不再把聊天角标覆盖成「仅信件未读」，统一走全量刷新 */
 }
 async function sendLetter(){

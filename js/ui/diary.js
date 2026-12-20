@@ -10,7 +10,9 @@ function fmtDiaryFull(t){
   return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 星期'+wd+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 }
 let diaryTab='mine';
-function switchDiaryTab(tab,btn){diaryTab=tab;document.querySelectorAll('#app-diary .tab').forEach(t=>t.classList.remove('active'));if(btn)btn.classList.add('active');renderDiary();}
+let diaryLimit=30; /* 4.2.5 长列表分页 */
+function diaryMore(){diaryLimit+=30;renderDiary();}
+function switchDiaryTab(tab,btn){diaryTab=tab;diaryLimit=30;document.querySelectorAll('#app-diary .tab').forEach(t=>t.classList.remove('active'));if(btn)btn.classList.add('active');renderDiary();}
 async function renderDiary(){
   const list=document.getElementById('diary-list');if(!list)return;
   list.innerHTML='';
@@ -20,7 +22,7 @@ async function renderDiary(){
   const others=diaries.filter(d=>d.owner==='other').sort((a,b)=>b.time-a.time);
   if(diaryTab==='mine'){
     if(!mine.length){list.innerHTML='<div class="empty" style="padding:24px 0">还没有日记<br>写下第一篇吧</div>';}
-    else for(const d of mine){
+    else for(const d of mine.slice(0,diaryLimit)){
       /* v3.6.9：我的日记默认模糊（对 TA 藏起内容），我自己点「查看」直接展开；
          TA 想看 → 走申请流程（45% 弹窗同意/拒绝），同意后 taAccess=1 才明文显示 */
       const lockHtml=d.taAccess?''
@@ -40,7 +42,7 @@ async function renderDiary(){
     list.innerHTML+='<button class="btn-pill primary" style="width:100%;margin-top:10px" onclick="openWriteDiary()">写日记</button>';
   }else{
     if(!others.length){list.innerHTML='<div class="empty" style="padding:24px 0">TA 还没有写日记</div>';}
-    else for(const d of others){
+    else for(const d of others.slice(0,diaryLimit)){
       const g=(state.stats.diaryGrants||{})[d.id];
       const denied=(state.taDiaryDenied||{})[d.id];
       if(g){
@@ -52,6 +54,8 @@ async function renderDiary(){
       }
     }
   }
+  const _total=diaryTab==='mine'?mine.length:others.length;
+  if(_total>diaryLimit)list.innerHTML+='<button class="load-more-btn" onclick="diaryMore()">显示更多（还有 '+(_total-diaryLimit)+' 篇）</button>';
   updateTabBadge('moments',0);
   refreshAllBadges();
 }
